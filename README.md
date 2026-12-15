@@ -1,5 +1,7 @@
 # Comment handler service — Multi-Platform Comment System
 
+> Built as a take-home exercise for a backend engineering role (company name replaced with "Org"). Auth, token storage and background retries are out of scope and are noted where they would go.
+
 A comment retrieval + reply system for a social media scheduling API, supporting
 multiple platforms (Twitter/X, Instagram, LinkedIn, Facebook) behind a single
 consistent interface.
@@ -22,6 +24,19 @@ Database schema: `db/schema.sql` (plain SQL, run against a Postgres instance).
 - **Support multiple social platforms** — `PlatformCommentProvider` adapter interface,
   one implementation per platform, selected by `PlatformAdapterFactory`
 - **REST API** — Express, see `src/routes/comments.routes.ts`
+
+## API responses
+
+| Endpoint | Status | Meaning |
+| --- | --- | --- |
+| `GET /api/posts/:postId/comments` | 200 | Comments for the post (from the local cache, or re-synced with `?refresh=true`) |
+| | 404 | Post not found |
+| `POST /api/comments/:commentId/replies` | 201 | Reply posted to the platform and stored |
+| | 202 | Reply accepted and stored as `pending_reply`; the platform was rate-limited or temporarily down, so it will be retried |
+| | 400 | Missing or empty `body`, or longer than 2,000 characters |
+| | 404 | Comment not found |
+| | 409 | The parent comment hasn't synced to its platform yet, so there is nothing to reply to there |
+| | 502 | The platform rejected the reply; stored as `failed` |
 
 ## Architecture
 

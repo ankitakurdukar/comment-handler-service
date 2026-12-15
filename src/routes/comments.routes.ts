@@ -1,5 +1,9 @@
 import { Router, Request, Response } from "express";
-import { CommentService, NotFoundError } from "../services/CommentService";
+import {
+  CommentService,
+  ConflictError,
+  NotFoundError,
+} from "../services/CommentService";
 
 /**
  * REST API surface:
@@ -57,7 +61,15 @@ export function buildCommentsRouter(commentService: CommentService): Router {
           String(req.params.commentId),
           body,
         );
-        const statusCode = reply.status === "failed" ? 502 : 201;
+        // 201: posted to the platform. 202: accepted, kept as pending_reply
+        // for a retry (rate limit or temporary platform error). 502: the
+        // platform rejected it.
+        const statusCode =
+          reply.status === "failed"
+            ? 502
+            : reply.status === "pending_reply"
+              ? 202
+              : 201;
         res.status(statusCode).json({ data: reply });
       } catch (err) {
         handleError(err, res);
@@ -71,6 +83,9 @@ export function buildCommentsRouter(commentService: CommentService): Router {
 function handleError(err: unknown, res: Response) {
   if (err instanceof NotFoundError) {
     return res.status(404).json({ error: err.message });
+  }
+  if (err instanceof ConflictError) {
+    return res.status(409).json({ error: err.message });
   }
   // eslint-disable-next-line no-console
   console.error(err);

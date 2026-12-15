@@ -15,6 +15,9 @@ const PLATFORM_SLUGS: Record<number, PlatformSlug> = {
 
 export class NotFoundError extends Error {}
 
+/** The request is valid, but the current state doesn't allow it (maps to HTTP 409). */
+export class ConflictError extends Error {}
+
 export class CommentService {
   constructor(
     private readonly repo: CommentRepository,
@@ -67,7 +70,7 @@ export class CommentService {
     if (!parent) throw new NotFoundError(`Comment ${commentId} not found`);
     if (!parent.platformCommentId) {
       // Can't reply to a reply that hasn't itself synced to the platform yet.
-      throw new Error(
+      throw new ConflictError(
         `Comment ${commentId} has not been synced to its platform yet`,
       );
     }

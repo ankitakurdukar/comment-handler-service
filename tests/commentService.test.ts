@@ -1,4 +1,8 @@
-import { CommentService, NotFoundError } from "../src/services/CommentService";
+import {
+  CommentService,
+  ConflictError,
+  NotFoundError,
+} from "../src/services/CommentService";
 import { InMemoryCommentRepository } from "./fakes/InMemoryCommentRepository";
 import { FakeAccessTokenProvider } from "./fakes/FakeAccessTokenProvider";
 
@@ -108,6 +112,9 @@ describe("CommentService.replyToComment", () => {
     await expect(service.replyToComment("c-unsynced", "hi")).rejects.toThrow(
       /not been synced/,
     );
+    await expect(
+      service.replyToComment("c-unsynced", "hi"),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("marks the reply synced after a successful platform call", async () => {
